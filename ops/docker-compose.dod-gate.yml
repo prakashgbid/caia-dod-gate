@@ -1,0 +1,34 @@
+# Stanza for the stolution compose stack. Merge into the existing
+# infrastructure/docker/compose.factory.yml (do NOT run standalone).
+services:
+  caia-dod-gate:
+    image: ghcr.io/thivaan/caia-dod-gate:${DOD_GATE_SHA:-latest}
+    container_name: caia-dod-gate
+    restart: unless-stopped
+    environment:
+      DOD_GATE_EVIDENCE_STORE_URL: http://evidence-store:8080
+      DOD_GATE_LIVE_VERIFY_RUNNER_URL: http://live-verify-runner:8080
+      DOD_GATE_OPA_URL: http://opa:8181
+      DOD_GATE_FACTORY_OTEL_ENDPOINT: http://factory-otel:4318
+      DOD_GATE_ENFORCE: "true"
+      DOD_GATE_LOG_LEVEL: INFO
+    ports:
+      - "9108:9108"
+    networks:
+      - stolution
+    depends_on:
+      - evidence-store
+      - opa
+    labels:
+      prometheus.scrape: "true"
+      prometheus.path: /metrics
+      prometheus.port: "9108"
+      traefik.enable: "true"
+      traefik.http.routers.dod-gate.rule: "Host(`dod-gate.stolution.com`)"
+      traefik.http.routers.dod-gate.entrypoints: "websecure"
+      traefik.http.routers.dod-gate.tls.certresolver: "cloudflare"
+      traefik.http.services.dod-gate.loadbalancer.server.port: "9108"
+
+networks:
+  stolution:
+    external: true

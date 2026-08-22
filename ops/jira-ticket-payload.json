@@ -1,0 +1,68 @@
+{
+  "_instructions": "Submit via STOL-1005 serializer if reachable, else fall back to direct Atlassian REST or MCP createJiraIssue. Requires authenticated Atlassian session — Cowork subagents are 401 on this connector (see atlassian_token_provisioning_gap memory).",
+  "_serializer_endpoint": "http://jira-serializer.stolution.local:8080/enqueue",
+  "_direct_rest": "POST https://thivaan.atlassian.net/rest/api/3/issue with Basic auth (email + api token from secret/stolution/prod/atlassian once populated)",
+  "fields": {
+    "project": {"key": "STOL"},
+    "issuetype": {"name": "Spike"},
+    "summary": "Enforced E2E Testing + DoD Gate Framework — code-enforced, not Claude-remembered",
+    "labels": ["spike", "dod", "factory-hardening", "testing-enforcement", "caia"],
+    "customfield_10014": "STOL-1034",
+    "description": {
+      "type": "doc",
+      "version": 1,
+      "content": [
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Problem"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Multiple recent tickets were marked Done despite the URL returning 404 (caia.stolution.com incident 2026-08-16). DoD enforcement lives in memory rules that Claude sometimes skips. The rule must live in code, not in the agent's context window."}]},
+
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Solution: 3 enforcement gates"}]},
+        {"type": "orderedList", "content": [
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Jira transition webhook — automation calls caia-dod-gate before To Do → Done. Reject unless service confirms required tests passed within 24h."}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "GitHub PR merge gate — required check 'dod-gate' blocks merge without green from mandatory test types (Playwright/contract/event/DB/observability), chosen by paths changed."}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "CAIA factory pipeline — SF-98 Functional Browser becomes MANDATORY step before Story → Done for wizard-generated tickets."}]}]}
+        ]},
+
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Required tests per ticket type"}]},
+        {"type": "bulletList", "content": [
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "UI → Playwright on deployed URL (visible content assertions, not just HTTP 200), plus a11y (axe-core) + CWV (Lighthouse CI)"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "API → contract (schemathesis) + integration vs real endpoint"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Event → CloudEvents produce/consume roundtrip on real Kafka"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "DB → migration + query test on real Postgres"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Observability → metric/log/trace assert on real Loki/Prom/Tempo"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Cross-cutting → SAST/DAST + axe-core + Lighthouse CI"}]}]}
+        ]},
+
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Free-OSS-only stack"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Playwright, pytest, k6, axe-core, Lighthouse CI, schemathesis. All self-hosted on the stolution runner per ci-cost-elimination-direction."}]},
+
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Reuse (per stolution-reuse-doctrine)"}]},
+        {"type": "bulletList", "content": [
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "live-verify-runner (STOL-863) executes Playwright/a11y/CWV"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "evidence-store (STOL-860) stores test evidence with 24h TTL query"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "factory-otel (STOL-865) emits gate metrics"}]}]},
+          {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "OPA (Kernel-3 in CAIA blueprint STOL-1034) evaluates Rego rules"}]}]}
+        ]},
+
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Deliverable"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Companion service under caia-platform/apps/caia-dod-gate/ (FastAPI). Endpoints: POST /gate/decision, POST /webhook/jira-transition, POST /webhook/github-pr, GET /status/{ticket_key}. Prom metrics: dod_gate_decisions_total, dod_gate_missing_tests_total, dod_gate_evaluation_seconds, dod_gate_evidence_age_seconds. 36 tests passing (see tests/). OPA Rego at rules/dod_gate.rego."}]},
+
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Acceptance criteria"}]},
+        {"type": "taskList", "attrs": {"localId": "ac"}, "content": [
+          {"type": "taskItem", "attrs": {"state": "TODO", "localId": "ac1"}, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Design doc committed under docs/EA/designs/dod-gate-framework.md"}]}]},
+          {"type": "taskItem", "attrs": {"state": "TODO", "localId": "ac2"}, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "caia-dod-gate service deployed on stolution box, healthchecked"}]}]},
+          {"type": "taskItem", "attrs": {"state": "TODO", "localId": "ac3"}, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Jira automation rule wired and tested with dummy ticket (REJECT then APPROVE)"}]}]},
+          {"type": "taskItem", "attrs": {"state": "TODO", "localId": "ac4"}, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "GitHub required check registered on caia-platform repo"}]}]},
+          {"type": "taskItem", "attrs": {"state": "TODO", "localId": "ac5"}, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "dod-hard-rule memory updated to reference code enforcement"}]}]},
+          {"type": "taskItem", "attrs": {"state": "TODO", "localId": "ac6"}, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "End-to-end verification via scripts/verify-e2e.sh (dummy blocked → tests run → approved)"}]}]},
+          {"type": "taskItem", "attrs": {"state": "TODO", "localId": "ac7"}, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Prom scrape target added, metrics visible in Grafana"}]}]}
+        ]},
+
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Constraints"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "no-temporary-work · dod-hard-rule · cost-signoff-rule (free tools only) · stolution-reuse-doctrine · ci-cost-elimination-direction · no-human-in-loop (automation fully headless)"}]},
+
+        {"type": "heading", "attrs": {"level": 2}, "content": [{"type": "text", "text": "Links"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "Related: STOL-863, STOL-860, STOL-865, STOL-1034 CAIA master, STOL-1005 Jira serializer, STOL-1 M-A Factory Hardening"}]}
+      ]
+    }
+  }
+}

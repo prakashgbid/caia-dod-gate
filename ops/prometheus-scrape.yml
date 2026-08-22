@@ -1,0 +1,10 @@
+# Append into infrastructure/observability/prometheus/prometheus.yml
+# under `scrape_configs:`.
+- job_name: caia-dod-gate
+  scrape_interval: 30s
+  metrics_path: /metrics
+  static_configs:
+    - targets: ["caia-dod-gate:9108"]
+      labels:
+        service: caia-dod-gate
+        stack: caia-platform
